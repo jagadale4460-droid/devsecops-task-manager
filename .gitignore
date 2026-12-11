@@ -1,0 +1,30 @@
+# Dependencies
+node_modules/
+
+# Environment variables and secrets
+.env
+.env.*
+!.env.example
+
+# Build artifacts
+dist/
+build/
+
+# Logs
+*.log
+logs/
+
+# Testing reports
+coverage/
+
+# IDE configuration
+.vscode/
+.idea/
+
+# Operating system files
+.DS_Store
+Thumbs.db
+
+# Security scan reports
+reports/
+.scannerwork/
