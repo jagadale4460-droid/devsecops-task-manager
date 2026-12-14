@@ -6,12 +6,11 @@ pipeline {
     }
     
     options {
-        skipDefaultCheckout(true)
-        timestamps()
-        disableConcurrentBuilds()
-
-buildDiscarder(logRotator(numToKeepStr: '10'))
-        timeout(time: 20, unit: 'MINUTES')
+    skipDefaultCheckout(true)
+    timestamps()
+    disableConcurrentBuilds()
+    buildDiscarder(logRotator(numToKeepStr: '10'))
+    timeout(time: 20, unit: 'MINUTES')
     }
 
     stages {
@@ -45,12 +44,12 @@ buildDiscarder(logRotator(numToKeepStr: '10'))
             }
         }
 
-        stage('Install Backend Dependencies') {
-            steps {
-                dir('backend') {
-                    sh 'npm ci'
-                }
-            }
+        stage('Install Frontend Dependencies') {
+           steps {
+               dir('frontend') {
+                 sh 'npm ci'
+               }
+           }
         }
         stage('Build Backend') {
             steps {
@@ -72,7 +71,11 @@ buildDiscarder(logRotator(numToKeepStr: '10'))
 
         stage('Archive Build Artifacts') {
             steps {
-                archiveArtifacts(artifacts: 'backend/dist/**', frontend/dist/**', fingerprint: true, onlyIfSuccessful: true)            }
+                archiveArtifacts(
+    artifacts: 'backend/dist/**,frontend/dist/**',
+    fingerprint: true,
+    onlyIfSuccessful: true
+     )        }
         }
     }
 
