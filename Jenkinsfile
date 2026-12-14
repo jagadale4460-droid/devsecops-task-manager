@@ -10,13 +10,12 @@ pipeline {
         timestamps()
         disableConcurrentBuilds()
         buildDiscarder(logRotator(numToKeepStr: '10'))
-        timeout(time: 20, unit: 'MINUTES')
+        timeout(time: 30, unit: 'MINUTES')
     }
 
     stages {
         stage('Checkout Source Code') {
             steps {
-                echo 'Checking out source code from GitHub'
                 checkout scm
             }
         }
@@ -31,8 +30,7 @@ pipeline {
                     test -f frontend/Dockerfile
                     test -f backend/Dockerfile
                     test -f docker-compose.yml
-
-                    echo "Project structure verified successfully"
+                    test -f sonar-project.properties
                 '''
             }
         }
@@ -91,7 +89,7 @@ pipeline {
         stage('Frontend Unit Tests') {
             steps {
                 dir('frontend') {
-                    sh 'npm test -- --run'
+                    sh 'npm test'
                 }
             }
         }
@@ -105,10 +103,30 @@ pipeline {
             }
         }
 
+        stage('SonarQube Analysis') {
+            steps {
+                script {
+                    def scannerHome = tool 'SonarScanner'
+
+                    withSonarQubeEnv('SonarQube') {
+                        sh "\"${scannerHome}/bin/sonar-scanner\""
+                    }
+                }
+            }
+        }
+
+        stage('SonarQube Quality Gate') {
+            steps {
+                timeout(time: 10, unit: 'MINUTES') {
+                    waitForQualityGate abortPipeline: true
+                }
+            }
+        }
+
         stage('Archive Build Artifacts') {
             steps {
                 archiveArtifacts(
-                    artifacts: 'backend/dist/**,frontend/dist/**',
+                    artifacts: 'backend/dist/*,frontend/dist/*',
                     fingerprint: true,
                     onlyIfSuccessful: true
                 )
@@ -118,11 +136,11 @@ pipeline {
 
     post {
         success {
-            echo 'All tests and builds passed successfully!'
+            echo 'All tests, builds and quality gates passed!'
         }
 
         failure {
-            echo 'Quality check failed. Review console output.'
+            echo 'Pipeline failed. Review build and security reports.'
         }
 
         always {
