@@ -72,12 +72,13 @@ pipeline {
         stage('Archive Build Artifacts') {
             steps {
                 archiveArtifacts(
-    artifacts: 'backend/dist/**,frontend/dist/**',
-    fingerprint: true,
-    onlyIfSuccessful: true
-     )        }
-        }
-    }
+                artifacts: 'backend/dist/**,frontend/dist/**',
+                fingerprint: true,
+                onlyIfSuccessful: true
+                )        
+               }
+           }
+       } 
 
     post{
         success {
