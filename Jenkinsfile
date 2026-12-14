@@ -16,6 +16,7 @@ pipeline {
     stages {
         stage('Checkout Source Code') {
             steps {
+                echo 'Checking out source code from GitHub'
                 checkout scm
             }
         }
@@ -30,6 +31,8 @@ pipeline {
                     test -f frontend/Dockerfile
                     test -f backend/Dockerfile
                     test -f docker-compose.yml
+
+                    echo "Project structure verified successfully"
                 '''
             }
         }
@@ -88,7 +91,7 @@ pipeline {
         stage('Frontend Unit Tests') {
             steps {
                 dir('frontend') {
-                    sh 'npm test'
+                    sh 'npm test -- --run'
                 }
             }
         }
