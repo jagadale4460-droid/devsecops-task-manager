@@ -4,53 +4,62 @@ pipeline {
     tools {
         nodejs 'NodeJS-24'
     }
-    
+
     options {
-    skipDefaultCheckout(true)
-    timestamps()
-    disableConcurrentBuilds()
-    buildDiscarder(logRotator(numToKeepStr: '10'))
-    timeout(time: 20, unit: 'MINUTES')
+        skipDefaultCheckout(true)
+        timestamps()
+        disableConcurrentBuilds()
+        buildDiscarder(logRotator(numToKeepStr: '10'))
+        timeout(time: 20, unit: 'MINUTES')
     }
 
     stages {
-        stage('Checkout source code') {
+        stage('Checkout Source Code') {
             steps {
-                echo "checking out source code from GitHub"
                 checkout scm
             }
         }
 
-        stage('verify Project staructure') {
+        stage('Verify Project Structure') {
             steps {
                 sh '''
-                test -f frontend/package.json
-                test -f backend/package.json
-                test -f frontend/Dockerfile
-                test -f backend/Dockerfile
-                test -f docker-compose.yml
-                echo "Project structure verified successfully"
-                '''
-            }
-        }
-        stage('Verify Build Tools') {
-            steps {
-                sh '''
-                node --version
-                npm --version
-                git --version
-                echo "Build tools verified successfully"
+                    test -f frontend/package.json
+                    test -f frontend/package-lock.json
+                    test -f backend/package.json
+                    test -f backend/package-lock.json
+                    test -f frontend/Dockerfile
+                    test -f backend/Dockerfile
+                    test -f docker-compose.yml
                 '''
             }
         }
 
-        stage('Install Frontend Dependencies') {
-           steps {
-               dir('frontend') {
-                 sh 'npm ci'
-               }
-           }
+        stage('Verify Build Tools') {
+            steps {
+                sh '''
+                    node --version
+                    npm --version
+                    git --version
+                '''
+            }
         }
+
+        stage('Install Backend Dependencies') {
+            steps {
+                dir('backend') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Backend Unit Tests') {
+            steps {
+                dir('backend') {
+                    sh 'npm test'
+                }
+            }
+        }
+
         stage('Build Backend') {
             steps {
                 dir('backend') {
@@ -60,7 +69,31 @@ pipeline {
             }
         }
 
-        stage('Build frontend steps') {
+        stage('Install Frontend Dependencies') {
+            steps {
+                dir('frontend') {
+                    sh 'npm ci'
+                }
+            }
+        }
+
+        stage('Frontend Code Validation') {
+            steps {
+                dir('frontend') {
+                    sh 'npm run lint'
+                }
+            }
+        }
+
+        stage('Frontend Unit Tests') {
+            steps {
+                dir('frontend') {
+                    sh 'npm test'
+                }
+            }
+        }
+
+        stage('Build Frontend') {
             steps {
                 dir('frontend') {
                     sh 'npm run build'
@@ -72,24 +105,25 @@ pipeline {
         stage('Archive Build Artifacts') {
             steps {
                 archiveArtifacts(
-                artifacts: 'backend/dist/**,frontend/dist/**',
-                fingerprint: true,
-                onlyIfSuccessful: true
-               )      
+                    artifacts: 'backend/dist/**,frontend/dist/**',
+                    fingerprint: true,
+                    onlyIfSuccessful: true
+                )
             }
         }
     }
 
-    post{
+    post {
         success {
-            echo "Pipeline completed successfully"
-        }
-        failure {
-            echo "Pipeline failed. Check console output."
-        }
-        always {
-            echo "Pipeline execution finished."
+            echo 'All tests and builds passed successfully!'
         }
 
+        failure {
+            echo 'Quality check failed. Review console output.'
+        }
+
+        always {
+            echo 'Pipeline execution finished.'
+        }
     }
 }

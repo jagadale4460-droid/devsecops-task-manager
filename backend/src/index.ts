@@ -6,6 +6,7 @@ import mongoose from 'mongoose';
 import { randomInt } from 'node:crypto';
 import connectDB from './config/db.js';
 import Task from './models/task.js';
+import { isValidTaskTitle } from './utils/validation.js';
 
 dotenv.config();
 
